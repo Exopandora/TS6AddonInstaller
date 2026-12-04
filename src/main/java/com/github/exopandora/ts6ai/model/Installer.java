@@ -27,8 +27,7 @@ import static com.github.exopandora.ts6ai.util.Util.OBJECT_MAPPER;
 
 public class Installer {
 	private static final int SCHEMA_VERSION = 2;
-	private static final Pattern ADDON_START_REGEX = Pattern.compile("<!-- ADDON_START v(\\d+) ([A-Za-z_0-9]+) ([^ ]+) \"(.+?)\" (?:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}) )?-->");
-	private static final String ADDON_END_STRING_V1 = "<!-- ADDON_END -->";
+	private static final Pattern ADDON_START_REGEX = Pattern.compile("<!-- ADDON_START v(\\d+) ([A-Za-z_0-9]+) ([^ ]+) \"(.+?)\" ([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}) -->");
 	private static final String CLIENT_UI_PATH = "/html/client_ui/";
 	private static final String ADDON_DEFINITION_FILE_NAME = "addon.json";
 	private static final String INDEX = "index.html";
@@ -174,14 +173,7 @@ public class Installer {
 		while(matcher.find()) {
 			try {
 				int schemaVersion = Integer.parseInt(matcher.group(1));
-				if(schemaVersion == 1) {
-					String id = matcher.group(2);
-					Semver version = new Semver(matcher.group(3));
-					String name = matcher.group(4);
-					int startIndex = matcher.start();
-					int endIndex = index.indexOf(ADDON_END_STRING_V1, startIndex) + ADDON_END_STRING_V1.length();
-					addons.add(new InstalledAddon(id, name, version, startIndex, endIndex));
-				} else if(schemaVersion == 2) {
+				if(schemaVersion == 2) {
 					String id = matcher.group(2);
 					Semver version = new Semver(matcher.group(3));
 					String name = new String(Base64.getDecoder().decode(matcher.group(4)));
