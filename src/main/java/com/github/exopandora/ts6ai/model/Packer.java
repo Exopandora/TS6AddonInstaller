@@ -4,7 +4,6 @@ import com.github.exopandora.ts6ai.util.IOUtils;
 import org.dom4j.Attribute;
 import org.dom4j.Document;
 import org.dom4j.Element;
-import org.dom4j.QName;
 import org.dom4j.io.SAXReader;
 import org.dom4j.io.XMLWriter;
 
@@ -15,11 +14,22 @@ import java.io.StringWriter;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.HashMap;
+import java.util.Map;
 
 public class Packer {
 	private static final String NODE_SCRIPT = "script";
 	private static final String NODE_STYLE = "style";
-	private static final QName SRC_ATTRIBUTE = new QName("src");
+	private static final String NODE_LINK = "link";
+	private static final String SRC_ATTRIBUTE = "src";
+	private static final String HREF_ATTRIBUTE = "href";
+	private static final Map<String, String> NODE_TO_ATTRIBUTE = new HashMap<String, String>();
+	
+	static {
+		NODE_TO_ATTRIBUTE.put(NODE_SCRIPT, SRC_ATTRIBUTE);
+		NODE_TO_ATTRIBUTE.put(NODE_STYLE, SRC_ATTRIBUTE);
+		NODE_TO_ATTRIBUTE.put(NODE_LINK, HREF_ATTRIBUTE);
+	}
 	
 	public static String pack(Addon addon, String injectionString, IAddonSource source, String addonRoot) throws Exception {
 		if(addon.getSources().isEmpty()) {
@@ -41,8 +51,8 @@ public class Packer {
 	}
 	
 	private static void packElement(Element element, IAddonSource source, String addonRoot, String sources) throws IOException {
-		if(NODE_SCRIPT.equals(element.getName()) || NODE_STYLE.equals(element.getName())) {
-			Attribute src = element.attribute(SRC_ATTRIBUTE);
+		if(NODE_TO_ATTRIBUTE.containsKey(element.getName())) {
+			Attribute src = element.attribute(NODE_TO_ATTRIBUTE.get(element.getName()));
 			if(src != null) {
 				if(src.getValue().startsWith(sources)) {
 					String data = source.read(addonRoot + src.getValue());
@@ -57,7 +67,7 @@ public class Packer {
 						element.remove(src);
 						element.setText(data);
 					} catch(Exception e) {
-						System.err.println("Could not download referenced remote file \"" + src.getValue() + "\" (" + e.getMessage() + "). Keeping reference.");
+						System.err.println("Could not download dependency \"" + src.getValue() + "\" (" + e.getMessage() + "). Keeping reference.");
 					}
 				}
 			}
