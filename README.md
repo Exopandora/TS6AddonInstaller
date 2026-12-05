@@ -117,7 +117,7 @@ A full example addon can be found [here](https://github.com/Exopandora/BetterCha
 The installer features a builtin patcher to re-enable addon support for the latest versions of TeamSpeak 6.
 Currently, the following patches are included with the installer:
 - File validation bypass (does not include unknown file check bypass)
-- Domain validation bypass
+- Domain validation bypass (only supported for TeamSpeak 6.0.0-beta5.1 and earlier)
 
 Please note that all hashes inside `patches.json` were computed when the app was unsigned.
 
