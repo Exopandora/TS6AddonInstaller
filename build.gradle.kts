@@ -39,7 +39,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-annotations:2.23")
     implementation("tools.jackson.core:jackson-core:3.3.0")
     implementation("tools.jackson.core:jackson-databind:3.3.0")
-	implementation("org.semver4j:semver4j:6.0.0")
+	implementation("org.semver4j:semver4j:6.1.0")
 	implementation("org.dom4j:dom4j:2.2.0")
     
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
