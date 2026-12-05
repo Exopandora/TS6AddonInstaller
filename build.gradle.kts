@@ -36,7 +36,7 @@ application {
 
 dependencies {
 	implementation("commons-cli:commons-cli:1.11.0")
-    implementation("com.fasterxml.jackson.core:jackson-annotations:2.22")
+    implementation("com.fasterxml.jackson.core:jackson-annotations:2.23")
     implementation("tools.jackson.core:jackson-core:3.3.0")
     implementation("tools.jackson.core:jackson-databind:3.3.0")
 	implementation("org.semver4j:semver4j:6.0.0")
