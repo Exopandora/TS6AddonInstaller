@@ -35,21 +35,12 @@ public enum InjectAt implements Injector {
 		List<Integer> indexes = new LinkedList<Integer>();
 		int index = string.indexOf(part);
 		while(index != -1 && index + 1 < string.length()) {
-			if(!isInsideAddonRegion(index, installedAddons)) {
+			if(!Util.isInsideAddonRegion(index, installedAddons)) {
 				indexes.add(index);
 			}
 			index = string.indexOf(part, index + 1);
 		}
 		return indexes;
-	}
-	
-	private static boolean isInsideAddonRegion(int index, List<InstalledAddon> installedAddons) {
-		for(InstalledAddon addon : installedAddons) {
-			if(index > addon.getStartIndex() && index < addon.getEndIndex()) {
-				return true;
-			}
-		}
-		return false;
 	}
 	
 	private static String insert(String string, String snippet, List<Integer> indexes, int offset) {

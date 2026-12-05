@@ -1,6 +1,7 @@
 package com.github.exopandora.ts6ai.model;
 
 import com.github.exopandora.ts6ai.util.IOUtils;
+import com.github.exopandora.ts6ai.util.Util;
 import org.dom4j.Attribute;
 import org.dom4j.Document;
 import org.dom4j.Element;
@@ -14,8 +15,11 @@ import java.io.StringWriter;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class Packer {
 	private static final String NODE_SCRIPT = "script";
@@ -31,14 +35,12 @@ public class Packer {
 		NODE_TO_ATTRIBUTE.put(NODE_LINK, HREF_ATTRIBUTE);
 	}
 	
-	public static String pack(Addon addon, String injectionString, IAddonSource source, String addonRoot) throws Exception {
-		if(addon.getSources().isEmpty()) {
-			return injectionString;
-		}
+	public static PackedAddon pack(Addon addon, String injectionString, IAddonSource source, String addonRoot) throws Exception {
 		SAXReader reader = new SAXReader();
 		Document document = reader.read(new StringReader("<addon>" + injectionString + "</addon>"));
 		Element root = document.getRootElement();
-		packElement(root, source, addonRoot, addon.getSources());
+		Set<String> scriptHashes = new HashSet<String>();
+		pack(root, source, addonRoot, addon.getSources(), scriptHashes);
 		try(XMLWriter writer = new XMLWriter()) {
 			writer.setEscapeText(false);
 			StringWriter output = new StringWriter();
@@ -46,11 +48,11 @@ public class Packer {
 			for(Element element : root.elements()) {
 				writer.write(element);
 			}
-			return output.toString();
+			return new PackedAddon(output.toString(), scriptHashes);
 		}
 	}
 	
-	private static void packElement(Element element, IAddonSource source, String addonRoot, String sources) throws IOException {
+	private static void pack(Element element, IAddonSource source, String addonRoot, String sources, Set<String> scriptHashes) throws IOException {
 		if(NODE_TO_ATTRIBUTE.containsKey(element.getName())) {
 			Attribute src = element.attribute(NODE_TO_ATTRIBUTE.get(element.getName()));
 			if(src != null) {
@@ -67,17 +69,26 @@ public class Packer {
 						element.remove(src);
 						element.setText(data);
 					} catch(Exception e) {
-						System.err.println("Could not download dependency \"" + src.getValue() + "\" (" + e.getMessage() + "). Keeping reference.");
+						throw new IOException("Could not download dependency \"" + src.getValue() + "\" (" + e.getMessage() + ")");
 					}
 				}
 			}
 		}
-		// Workaround to create <script></script> instead of <script/>
-		if(NODE_SCRIPT.equals(element.getName()) && !element.hasContent()) {
-			element.setText("");
+		if(NODE_SCRIPT.equals(element.getName())) {
+			// Workaround to create <script></script> instead of <script/>
+			if (!element.hasContent()) {
+				element.setText("");
+			}
+			scriptHashes.add(computeElementHash(element));
 		}
 		for(Element child : element.elements()) {
-			packElement(child, source, addonRoot, sources);
+			pack(child, source, addonRoot, sources, scriptHashes);
 		}
+	}
+	
+	private static String computeElementHash(Element element) {
+		String contents = element.getText();
+		String hash = Base64.getEncoder().encodeToString(Util.sha256(contents));
+		return "sha256-" + hash;
 	}
 }
