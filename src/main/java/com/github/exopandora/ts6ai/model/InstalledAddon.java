@@ -2,7 +2,7 @@ package com.github.exopandora.ts6ai.model;
 
 import org.semver4j.Semver;
 
-import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 
 public class InstalledAddon {
@@ -11,15 +11,15 @@ public class InstalledAddon {
 	private final Semver version;
 	private final int startIndex;
 	private final int endIndex;
-	private final Set<String> scriptHashes;
+	private final Map<String, Set<String>> csp;
 	
-	public InstalledAddon(String id, String name, Semver version, int startIndex, int endIndex, Set<String> scriptHashes) {
+	public InstalledAddon(String id, String name, Semver version, int startIndex, int endIndex, Map<String, Set<String>> csp) {
 		this.name = name;
 		this.id = id;
 		this.version = version;
 		this.startIndex = startIndex;
 		this.endIndex = endIndex;
-		this.scriptHashes = Collections.unmodifiableSet(scriptHashes);
+		this.csp = csp;
 	}
 	
 	public String getId() {
@@ -42,8 +42,8 @@ public class InstalledAddon {
 		return this.endIndex;
 	}
 	
-	public Set<String> getScriptHashes() {
-		return this.scriptHashes;
+	public Map<String, Set<String>> getCSP() {
+		return this.csp;
 	}
 	
 	@Override

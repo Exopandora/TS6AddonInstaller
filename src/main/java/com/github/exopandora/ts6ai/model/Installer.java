@@ -16,7 +16,9 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -32,7 +34,7 @@ import static com.github.exopandora.ts6ai.util.OS.MAC_OS;
 import static com.github.exopandora.ts6ai.util.Util.OBJECT_MAPPER;
 
 public class Installer {
-	private static final int SCHEMA_VERSION = 3;
+	private static final int CURRENT_SCHEMA_VERSION = 4;
 	private static final Pattern ADDON_START_REGEX = Pattern.compile("<!-- ADDON_START v(\\d+) ([A-Za-z_0-9]+) ([^ ]+) \"(.+?)\" ([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}) (?:\"(.+?)\" )?-->");
 	private static final String CLIENT_UI_PATH = "/html/client_ui/";
 	private static final String ADDON_DEFINITION_FILE_NAME = "addon.json";
@@ -87,7 +89,7 @@ public class Installer {
 			index = addon.getInjectAt().inject(index, wrappedAddon, addon.getInjectionPoint(), installedAddons);
 			Optional<String> csp = findContentSecurityPolicy(index);
 			if(csp.isPresent()) {
-				index = index.replace(csp.get(), ContentSecurityPolicy.appendEntries(csp.get(), "script-src", packedAddon.scriptHashes()));
+				index = index.replace(csp.get(), ContentSecurityPolicy.appendEntries(csp.get(), packedAddon.csp()));
 			}
 			Signer.unsign(installDir);
 			Patcher.patch(installDir, ts6version, !devMode);
@@ -103,7 +105,7 @@ public class Installer {
 		List<InstalledAddon> result = new ArrayList<InstalledAddon>();
 		int offset = 0;
 		for(InstalledAddon installedAddon : installedAddons) {
-			if (removedAddons.contains(installedAddon)) {
+			if(removedAddons.contains(installedAddon)) {
 				offset += installedAddon.getEndIndex() - installedAddon.getStartIndex();
 			} else if(offset > 0) {
 				int startIndex = installedAddon.getStartIndex() - offset;
@@ -115,7 +117,7 @@ public class Installer {
 						installedAddon.getVersion(),
 						startIndex,
 						endIndex,
-						installedAddon.getScriptHashes()
+						installedAddon.getCSP()
 					)
 				);
 			} else {
@@ -128,17 +130,26 @@ public class Installer {
 	public static void uninstall(InstalledAddon addon, String installDir) throws Exception {
 		File indexPath = new File(installDir, resolveTeamSpeakResources(OS.getOrThrow()) + INDEX);
 		String index = IOUtils.readFile(indexPath);
-		Set<String> requiredHashes = findInstalledAddons(index).stream()
-			.filter(installedAddon -> !installedAddon.getId().equals(addon.getId()))
-			.flatMap(installedAddon -> installedAddon.getScriptHashes().stream())
-			.collect(Collectors.toSet());
-		Set<String> hashesToRemove = addon.getScriptHashes().stream()
-			.filter(hash -> !requiredHashes.contains(hash))
-			.collect(Collectors.toSet());
+		Map<String, Set<String>> requiredHashes = new HashMap<String, Set<String>>();
+		for(InstalledAddon installedAddon : findInstalledAddons(index)) {
+			if(!installedAddon.getId().equals(addon.getId())) {
+				ContentSecurityPolicy.appendEntries(requiredHashes, installedAddon.getCSP());
+			}
+		}
+		Map<String, Set<String>> hashesToRemove = new HashMap<String, Set<String>>();
+		for(Entry<String, Set<String>> entry : addon.getCSP().entrySet()) {
+			Set<String> hashes = new HashSet<String>(entry.getValue());
+			if(requiredHashes.containsKey(entry.getKey())) {
+				hashes.removeAll(requiredHashes.get(entry.getKey()));
+			}
+			if(!hashes.isEmpty()) {
+				hashesToRemove.put(entry.getKey(), hashes);
+			}
+		}
 		index = removeAddonFromIndex(index, addon);
 		Optional<String> csp = findContentSecurityPolicy(index);
 		if(csp.isPresent()) {
-			index = index.replace(csp.get(), ContentSecurityPolicy.removeEntries(csp.get(), "script-src", hashesToRemove));
+			index = index.replace(csp.get(), ContentSecurityPolicy.removeEntries(csp.get(), hashesToRemove));
 		}
 		Signer.unsign(installDir);
 		IOUtils.writeFile(indexPath, index);
@@ -173,7 +184,7 @@ public class Installer {
 	
 	private static String wrapAddonInject(PackedAddon packedAddon, Addon addon, UUID installId) {
 		StringBuilder builder = new StringBuilder("<!-- ADDON_START v");
-		builder.append(SCHEMA_VERSION);
+		builder.append(CURRENT_SCHEMA_VERSION);
 		builder.append(" ");
 		builder.append(addon.getId());
 		builder.append(" ");
@@ -183,7 +194,7 @@ public class Installer {
 		builder.append("\" ");
 		builder.append(installId);
 		builder.append(" \"");
-		builder.append(Base64.getEncoder().encodeToString(String.join(" ", packedAddon.scriptHashes()).getBytes()));
+		builder.append(Base64.getEncoder().encodeToString(ContentSecurityPolicy.serialize(packedAddon.csp()).getBytes()));
 		builder.append("\" -->");
 		builder.append(packedAddon.html());
 		builder.append(addonEndStringV2(installId));
@@ -213,7 +224,7 @@ public class Installer {
 					int startIndex = matcher.start();
 					String addonEndString = addonEndStringV2(UUID.fromString(matcher.group(5)));
 					int endIndex = index.indexOf(addonEndString, startIndex) + addonEndString.length();
-					addons.add(new InstalledAddon(id, name, version, startIndex, endIndex, Collections.emptySet()));
+					addons.add(new InstalledAddon(id, name, version, startIndex, endIndex, Collections.emptyMap()));
 				} else if(schemaVersion == 3) {
 					String id = matcher.group(2);
 					Semver version = new Semver(matcher.group(3));
@@ -221,8 +232,21 @@ public class Installer {
 					int startIndex = matcher.start();
 					String addonEndString = addonEndStringV2(UUID.fromString(matcher.group(5)));
 					int endIndex = index.indexOf(addonEndString, startIndex) + addonEndString.length();
-					Set<String> scriptHashes = new HashSet<String>(
-						Arrays.asList(new String(Base64.getDecoder().decode(matcher.group(6))).split(" "))
+					Map<String, Set<String>> csp = new LinkedHashMap<String, Set<String>>();
+					Set<String> scriptHashes = Arrays.stream(new String(Base64.getDecoder().decode(matcher.group(6))).split(" "))
+						.map(hash -> "'" + hash + "'")
+						.collect(Collectors.toSet());
+					csp.put(ContentSecurityPolicy.SCRIPT_SRC, scriptHashes);
+					addons.add(new InstalledAddon(id, name, version, startIndex, endIndex, csp));
+				} else if(schemaVersion == 4) {
+					String id = matcher.group(2);
+					Semver version = new Semver(matcher.group(3));
+					String name = new String(Base64.getDecoder().decode(matcher.group(4)));
+					int startIndex = matcher.start();
+					String addonEndString = addonEndStringV2(UUID.fromString(matcher.group(5)));
+					int endIndex = index.indexOf(addonEndString, startIndex) + addonEndString.length();
+					Map<String, Set<String>> scriptHashes = ContentSecurityPolicy.parse(
+						new String(Base64.getDecoder().decode(matcher.group(6)))
 					);
 					addons.add(new InstalledAddon(id, name, version, startIndex, endIndex, scriptHashes));
 				}
