@@ -1,4 +1,74 @@
 {
+	"6.0.0-beta5.3": {
+		"windows": {
+			"TeamSpeak.exe": {
+				"vanilla": "88e58081c6501ee8a6e2ebea0f4d3682",
+				"patched": "68245d7d9ba57ec1df0b5ab5c7bbcfac",
+				"patches": [
+					{
+						"offset": "264D3",
+						"vanilla": "89 C7 85 C0 0F 84 F6 05 00 00 89 F8",
+						"patched": "B8 00 00 00 00 89 C7 E9 F4 05 00 00"
+					}
+				]
+			},
+			"TeamSpeak.dll": {
+				"vanilla": "5d66d1218ecb219afba4cddec985ca11",
+				"patched": "7d15eb4ef521057f41ad0dffd57ac04a",
+				"patches": [
+					{
+						"offset": "FC6C8A",
+						"vanilla": "40 32 FF",
+						"patched": "40 B7 01"
+					}
+				]
+			}
+		},
+		"linux": {
+			"TeamSpeak": {
+				"vanilla": "b478dd75feabdfc1af29e102c76b4b95",
+				"patched": "8d76faa87d684d18a9f069343b8814e8",
+				"patches": [
+					{
+						"offset": "1DC19E9",
+						"vanilla": "F6 44 24 40 01 74 34",
+						"patched": "BD 01 00 00 00 90 90"
+					}
+				]
+			}
+		},
+		"macos": {
+			"Contents/MacOS/TeamSpeak": {
+				"vanilla": "26de6eb2c90be871d081dc95bf06e60a",
+				"patched": "357c54c62465fea97e27cb39803c4a97",
+				"patches": [
+					{
+						"offset": "3EE1C7",
+						"vanilla": "45 31 F6",
+						"patched": "41 B6 01"
+					}
+				],
+				"alternatives": [
+					{
+						"vanilla": "41da69e404ab7282d5a6b46314627ad3",
+						"patched": "30ade596c1e3b0b24b6f1476f3a928d6",
+						"patches": [
+							{
+								"offset": "3C1990",
+								"vanilla": "15 00 80 52",
+								"patched": "35 00 80 52"
+							},
+							{
+								"offset": "3C1A90",
+								"vanilla": "15 00 80 52",
+								"patched": "35 00 80 52"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
 	"6.0.0-beta5.2": {
 		"windows": {
 			"TeamSpeak.exe": {
