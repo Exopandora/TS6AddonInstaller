@@ -68,6 +68,7 @@ $ java -jar TS6AddonInstaller.jar [OPTIONS] <TEAMSPEAK_PATH>
 ## Compatibility ##
 | TeamSpeak | Windows     | Linux       | MacOS (Intel) | MacOS (ARM) |
 |-----------|-------------|-------------|---------------|-------------|
+| Beta 5.3  | 3.13.0+     | 3.13.0+     | 3.13.0+       | 3.13.0+     |
 | Beta 5.2  | 3.11.0+     | 3.11.0+     | 3.11.0+       | 3.11.0+     |
 | Beta 5.1  | 3.10.0+     | 3.10.0+     | 3.10.0+       | 3.10.0+     |
 | Beta 5    | 3.9.0+      | 3.9.0+      | 3.9.0+        | 3.9.0+      |
