@@ -8,7 +8,7 @@ plugins {
 	id("com.gradleup.shadow") version "9.6.1"
 }
 
-version = "3.12.0"
+version = "3.13.0"
 group = "com.github.exopandora"
 
 repositories {
